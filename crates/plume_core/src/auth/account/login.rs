@@ -1,4 +1,4 @@
-use omnisette::AnisetteConfiguration;
+use omnisette::{AnisetteConfiguration, CLIENT_USER_AGENT};
 use plist::{Dictionary, Value};
 use reqwest::header::{HeaderMap, HeaderValue};
 use sha2::{Digest, Sha256};
@@ -162,7 +162,7 @@ impl Account {
         gsa_headers.insert("Accept", HeaderValue::from_str("*/*").unwrap());
         gsa_headers.insert(
             "User-Agent",
-            HeaderValue::from_str("akd/1.0 CFNetwork/978.0.7 Darwin/18.7.0").unwrap(),
+            HeaderValue::from_static(CLIENT_USER_AGENT),
         );
         gsa_headers.insert(
             "X-MMe-Client-Info",

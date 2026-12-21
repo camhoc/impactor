@@ -4,6 +4,7 @@ use aes_gcm::aes::Aes256;
 use aes_gcm::{AeadInOut, Nonce};
 use hmac::digest::KeyInit;
 use hmac::{Hmac, Mac};
+use omnisette::CLIENT_USER_AGENT;
 use reqwest::header::{HeaderMap, HeaderValue};
 
 use crate::Error;
@@ -35,7 +36,7 @@ impl Account {
         gsa_headers.insert("Accept", HeaderValue::from_str("*/*").unwrap());
         gsa_headers.insert(
             "User-Agent",
-            HeaderValue::from_str("akd/1.0 CFNetwork/978.0.7 Darwin/18.7.0").unwrap(),
+            HeaderValue::from_static(CLIENT_USER_AGENT),
         );
         gsa_headers.insert(
             "X-MMe-Client-Info",

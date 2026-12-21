@@ -2,6 +2,7 @@ use std::str::FromStr;
 
 use crate::Error;
 use base64::{Engine, engine::general_purpose};
+use omnisette::CLIENT_USER_AGENT;
 use reqwest::header::{HeaderMap, HeaderName, HeaderValue};
 
 use crate::auth::{Account, AuthenticationExtras, LoginState, PhoneNumber, VerifyBody, VerifyCode};
@@ -151,7 +152,7 @@ impl Account {
             headers.insert("Content-Type", HeaderValue::from_static("application/json"));
             headers.insert("Accept", HeaderValue::from_static("application/json"));
         }
-        headers.insert("User-Agent", HeaderValue::from_static("Xcode"));
+        headers.insert("User-Agent", HeaderValue::from_static(CLIENT_USER_AGENT));
         headers.insert("Accept-Language", HeaderValue::from_static("en-us"));
         headers.append(
             "X-Apple-Identity-Token",

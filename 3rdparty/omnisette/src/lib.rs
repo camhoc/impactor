@@ -59,6 +59,16 @@ pub const DEFAULT_ANISETTE_URL: &str = "https://ani.f1sh.me/";
 
 pub const DEFAULT_ANISETTE_URL_V3: &str = "https://mac-ani.jkcoxson.com";
 
+/// The Mac presented to Apple with remote anisette data, whatever Mac the server reports: public
+/// servers describe old ones, which Apple refuses (HTTP 403) at the two-factor step.
+///
+/// Keep the system spelled `Mac OS X`: Apple answers `macOS` with HTTP 503 at login.
+pub const CLIENT_INFO: &str =
+    "<MacBookPro17,1> <Mac OS X;27.2.1;26B131> <com.apple.AuthKit/1 (com.apple.akd/1.0)>";
+
+/// The user agent of the Mac in [`CLIENT_INFO`]. Update the two together.
+pub const CLIENT_USER_AGENT: &str = "akd/1.0 CFNetwork/3896.200.61 Darwin/27.2.0";
+
 #[derive(Clone, Debug)]
 pub struct AnisetteConfiguration {
     anisette_url: String,

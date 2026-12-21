@@ -17,7 +17,10 @@ use std::fmt::Write;
 use tokio_tungstenite::{connect_async, tungstenite::Message};
 use uuid::Uuid;
 
-use crate::{AnisetteError, anisette_headers_provider::AnisetteHeadersProvider};
+use crate::{
+    AnisetteError, CLIENT_INFO, CLIENT_USER_AGENT,
+    anisette_headers_provider::AnisetteHeadersProvider,
+};
 
 fn plist_to_string<T: serde::Serialize>(value: &T) -> Result<String, plist::Error> {
     plist_to_buf(value).map(|val| String::from_utf8(val).unwrap())
@@ -76,12 +79,6 @@ fn base64_decode(data: &str) -> Vec<u8> {
     general_purpose::STANDARD.decode(data.trim()).unwrap()
 }
 
-#[derive(Deserialize)]
-struct AnisetteClientInfo {
-    client_info: String,
-    user_agent: String,
-}
-
 #[derive(Serialize, Deserialize)]
 pub struct AnisetteState {
     #[serde(
@@ -125,7 +122,6 @@ impl AnisetteState {
     }
 }
 pub struct AnisetteClient {
-    client_info: AnisetteClientInfo,
     url: String,
 }
 
@@ -185,16 +181,8 @@ fn make_reqwest() -> Result<Client, AnisetteError> {
 }
 
 impl AnisetteClient {
-    pub async fn new(url: String) -> Result<AnisetteClient, AnisetteError> {
-        let path = format!("{}/v3/client_info", url);
-        let http_client = make_reqwest()?;
-        let client_info = http_client
-            .get(path)
-            .send()
-            .await?
-            .json::<AnisetteClientInfo>()
-            .await?;
-        Ok(AnisetteClient { client_info, url })
+    pub fn new(url: String) -> AnisetteClient {
+        AnisetteClient { url }
     }
 
     fn build_apple_request(
@@ -207,7 +195,7 @@ impl AnisetteClient {
 
         builder
             .header("X-Mme-Client-Info", client_info)
-            .header("User-Agent", &self.client_info.user_agent)
+            .header("User-Agent", CLIENT_USER_AGENT)
             .header("Content-Type", "text/x-xml-plist")
             .header("X-Apple-I-MD-LU", encode_hex(&state.md_lu()))
             .header("X-Mme-Device-Id", state.device_id())
@@ -274,7 +262,7 @@ impl AnisetteClient {
                 machine_id,
                 one_time_password,
                 routing_info,
-                device_description: self.client_info.client_info.clone(),
+                device_description: CLIENT_INFO.to_string(),
                 local_user_id: encode_hex(&state.md_lu()),
                 device_unique_identifier: state.device_id(),
             }),
@@ -367,7 +355,7 @@ impl AnisetteClient {
                             .build_apple_request(
                                 state,
                                 http_client.post(start_provisioning_url),
-                                &self.client_info.client_info,
+                                CLIENT_INFO,
                             )
                             .body(plist_to_string(&body_data)?)
                             .send()
@@ -409,7 +397,7 @@ impl AnisetteClient {
                             .build_apple_request(
                                 state,
                                 http_client.post(end_provisioning_url),
-                                &self.client_info.client_info,
+                                CLIENT_INFO,
                             )
                             .body(plist_to_string(&body_data)?)
                             .send()
@@ -489,7 +477,7 @@ impl AnisetteHeadersProvider for RemoteAnisetteProviderV3 {
         _skip_provisioning: bool,
     ) -> Result<HashMap<String, String>, AnisetteError> {
         if self.client.is_none() {
-            self.client = Some(AnisetteClient::new(self.client_url.clone()).await?);
+            self.client = Some(AnisetteClient::new(self.client_url.clone()));
         }
         let client = self.client.as_ref().unwrap();
 
@@ -529,9 +517,28 @@ impl AnisetteHeadersProvider for RemoteAnisetteProviderV3 {
 #[cfg(test)]
 mod tests {
     use crate::anisette_headers_provider::AnisetteHeadersProvider;
-    use crate::remote_anisette_v3::RemoteAnisetteProviderV3;
-    use crate::{AnisetteError, DEFAULT_ANISETTE_URL_V3};
+    use crate::remote_anisette_v3::{
+        AnisetteClient, AnisetteState, RemoteAnisetteProviderV3, make_reqwest,
+    };
+    use crate::{AnisetteError, CLIENT_INFO, CLIENT_USER_AGENT, DEFAULT_ANISETTE_URL_V3};
     use log::info;
+
+    #[test]
+    fn provisioning_presents_the_current_mac() -> Result<(), AnisetteError> {
+        let request = AnisetteClient::new(DEFAULT_ANISETTE_URL_V3.to_string())
+            .build_apple_request(
+                &AnisetteState::new(),
+                make_reqwest()?.post("https://gsa.apple.com/"),
+                CLIENT_INFO,
+            )
+            .build()?;
+
+        assert_eq!(request.headers()["X-Mme-Client-Info"], CLIENT_INFO);
+        assert_eq!(request.headers()["User-Agent"], CLIENT_USER_AGENT);
+        // Apple refuses the login when this is spelled "macOS"
+        assert!(CLIENT_INFO.contains("<Mac OS X;"));
+        Ok(())
+    }
 
     #[tokio::test]
     async fn fetch_anisette_remote_v3() -> Result<(), AnisetteError> {
