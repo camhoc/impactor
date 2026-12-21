@@ -36,7 +36,7 @@ fn build_auto_launcher() -> Result<auto_launcher::AutoLaunch, String> {
     let app_path_string = app_path.to_string_lossy().to_string();
 
     let mut builder = AutoLaunchBuilder::new();
-    builder.set_app_name(crate::APP_NAME);
+    builder.set_app_name(crate::APP_KEY);
     builder.set_app_path(&app_path_string);
     builder.set_args(&[TRAY_ONLY_ARG]);
 

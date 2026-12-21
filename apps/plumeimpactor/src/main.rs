@@ -18,8 +18,11 @@ mod startup;
 mod subscriptions;
 mod tray;
 
-pub const APP_NAME: &str = "Impactor";
-pub const APP_NAME_VERSIONED: &str = concat!("Impactor", " - Version ", env!("CARGO_PKG_VERSION"));
+pub const APP_NAME: &str = "Madeira Impactor";
+/// Names the autostart entry and the single-instance lock. Kept from before the rename, so existing
+/// installs aren't started twice.
+pub const APP_KEY: &str = "Impactor";
+pub const APP_NAME_VERSIONED: &str = concat!("Madeira Impactor", " - Version ", env!("CARGO_PKG_VERSION"));
 
 fn main() -> iced::Result {
     env_logger::init();

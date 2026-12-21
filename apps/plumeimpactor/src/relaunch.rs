@@ -17,7 +17,7 @@ fn relaunch_port_path() -> std::path::PathBuf {
 
 #[cfg(any(target_os = "linux", target_os = "windows"))]
 pub(crate) fn single_instance_key() -> String {
-    crate::APP_NAME.to_string()
+    crate::APP_KEY.to_string()
 }
 
 #[cfg(target_os = "macos")]
