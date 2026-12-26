@@ -11,12 +11,19 @@ permissions:
   contents: read
 
 env:
+  # Release settings favour size and don't finish in 90 minutes here; a test build has to be quick.
+  CARGO_PROFILE_RELEASE_DEBUG: "false"
+  CARGO_PROFILE_RELEASE_LTO: "off"
+  CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
+  CARGO_PROFILE_RELEASE_SPLIT_DEBUGINFO: "off"
+  CARGO_PROFILE_RELEASE_INCREMENTAL: "false"
   APP: Madeira Impactor.app
   ZIP: Madeira-Impactor-test-1-mac.zip
 
 jobs:
   build:
-    runs-on: macos-26
+    # Builds both architectures. Apple silicon runners are often out of capacity.
+    runs-on: macos-15-intel
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -54,14 +61,14 @@ jobs:
           codesign --verify --deep --strict "check/$APP"
           open "check/$APP"
           sleep 20
-          screencapture -x dist/screenshot.png || true
+          screencapture -x dist/screenshot-intel.png || true
           pgrep -fl "check/$APP/Contents/MacOS/Impactor"
 
       - name: Upload screenshot
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          path: dist/screenshot.png
+          path: dist/screenshot-intel.png
           archive: false
           if-no-files-found: ignore
 
@@ -70,3 +77,30 @@ jobs:
         with:
           path: dist/${{ env.ZIP }}
           archive: false
+
+  open-on-apple-silicon:
+    needs: build
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # 8.0.1
+        with:
+          name: ${{ env.ZIP }}
+          skip-decompress: true
+
+      - name: Open the zipped app
+        run: |
+          ditto -x -k "$ZIP" check
+          codesign --verify --deep --strict "check/$APP"
+          open "check/$APP"
+          sleep 20
+          screencapture -x screenshot-apple-silicon.png || true
+          pgrep -fl "check/$APP/Contents/MacOS/Impactor"
+
+      - name: Upload screenshot
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          path: screenshot-apple-silicon.png
+          archive: false
+          if-no-files-found: ignore
