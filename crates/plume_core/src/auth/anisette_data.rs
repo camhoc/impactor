@@ -38,6 +38,12 @@ impl AnisetteData {
         Self::new(self.config.clone()).await
     }
 
+    /// Replaces an identity Apple refused with a new one.
+    pub async fn renew(&self) -> Result<Self, crate::Error> {
+        AnisetteHeaders::discard_remote_identity(&self.config)?;
+        self.refresh().await
+    }
+
     pub fn generate_headers(
         &self,
         cpd: bool,

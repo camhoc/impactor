@@ -14,6 +14,12 @@ use crate::auth::{
     TwoFactorRequest,
 };
 
+/// Apple's code for a sign-in whose anisette identity it won't accept. It refuses some new ones at
+/// random, and keeps refusing the same one.
+const IDENTITY_REFUSED: i64 = -29004;
+/// How many identities to try for one sign-in.
+const MAX_IDENTITIES: u32 = 4;
+
 #[macro_export]
 macro_rules! plist_get_string {
     ($base:expr, $( $path:literal )+, $final_key:literal) => {{
@@ -66,7 +72,20 @@ impl Account {
             Error::AuthSrpWithMessage(0, format!("Failed to get Apple ID credentials: {}", e))
         })?;
 
-        let mut response = _self.login_email_pass(&username, &password).await?;
+        let mut attempt = 1;
+        let mut response = loop {
+            match _self.login_email_pass(&username, &password).await {
+                Err(Error::AuthSrpWithMessage(IDENTITY_REFUSED, message))
+                    if attempt < MAX_IDENTITIES =>
+                {
+                    log::warn!("Apple refused identity {attempt}, trying a new one: {message}");
+                    let mut anisette = _self.anisette.lock().await;
+                    *anisette = anisette.renew().await?;
+                    attempt += 1;
+                }
+                result => break result?,
+            }
+        };
         // Cached so the caller can be offered an SMS fallback even when a trusted
         // device handled the push. Fetched lazily the first time 2FA is needed.
         let mut trusted_phone_numbers: Vec<TrustedPhoneNumber> = Vec::new();
