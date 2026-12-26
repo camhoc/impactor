@@ -59,6 +59,14 @@ pub const DEFAULT_ANISETTE_URL: &str = "https://ani.f1sh.me/";
 
 pub const DEFAULT_ANISETTE_URL_V3: &str = "https://mac-ani.jkcoxson.com";
 
+/// Tried in order when the default server fails. List only servers backed by a real macOS: Apple
+/// rejects data made with its Android library (-80046).
+pub const BACKUP_ANISETTE_URLS_V3: &[&str] = &[
+    "https://new.ani.sidestore.io",
+    "https://ani.iloader.app",
+    "https://ani3.stikstore.app",
+];
+
 /// The Mac presented to Apple with remote anisette data, whatever Mac the server reports: public
 /// servers describe old ones, which Apple refuses (HTTP 403) at the two-factor step.
 ///
@@ -72,7 +80,7 @@ pub const CLIENT_USER_AGENT: &str = "akd/1.0 CFNetwork/3896.200.61 Darwin/27.2.0
 #[derive(Clone, Debug)]
 pub struct AnisetteConfiguration {
     anisette_url: String,
-    anisette_url_v3: String,
+    anisette_urls_v3: Vec<String>,
     configuration_path: PathBuf,
     macos_serial: String,
 }
@@ -87,7 +95,10 @@ impl AnisetteConfiguration {
     pub fn new() -> AnisetteConfiguration {
         AnisetteConfiguration {
             anisette_url: DEFAULT_ANISETTE_URL.to_string(),
-            anisette_url_v3: DEFAULT_ANISETTE_URL_V3.to_string(),
+            anisette_urls_v3: std::iter::once(&DEFAULT_ANISETTE_URL_V3)
+                .chain(BACKUP_ANISETTE_URLS_V3)
+                .map(|url| url.to_string())
+                .collect(),
             configuration_path: PathBuf::new(),
             macos_serial: "0".to_string(),
         }
@@ -157,11 +168,24 @@ impl AnisetteHeaders {
         #[cfg(feature = "remote-anisette-v3")]
         return Ok(AnisetteHeadersProviderRes::remote(Box::new(
             remote_anisette_v3::RemoteAnisetteProviderV3::new(
-                configuration.anisette_url_v3,
+                configuration.anisette_urls_v3,
                 configuration.configuration_path.clone(),
                 configuration.macos_serial.clone(),
             ),
         )));
+    }
+
+    /// Forgets the identity Apple refused, so that the next headers present a new one.
+    #[cfg(feature = "remote-anisette-v3")]
+    pub fn discard_remote_identity(
+        configuration: &AnisetteConfiguration,
+    ) -> Result<(), AnisetteError> {
+        remote_anisette_v3::RemoteAnisetteProviderV3::new(
+            configuration.anisette_urls_v3.clone(),
+            configuration.configuration_path.clone(),
+            configuration.macos_serial.clone(),
+        )
+        .discard_identity()
     }
 
     pub fn get_ssc_anisette_headers_provider(
