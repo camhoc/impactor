@@ -1,0 +1,33 @@
+Madeira Impactor, Mac test build 1
+
+This is an unofficial test version of Impactor with a fix for signing in with an Apple ID. It is new on Mac, so it may fail.
+
+You need:
+- A Mac with Apple silicon or Intel
+- An iPhone or iPad and its cable
+- An Apple ID, preferably a spare one
+- The Madeira .ipa file
+
+Please don't use a phone that has SideStore or AltStore apps on it. Installing can reset the signing certificate, which breaks those.
+
+Steps:
+1. If you have the original Impactor, quit it first: click its icon in the menu bar at the top of the screen, then Quit. The two can't run together.
+2. Unzip the file and drag Madeira Impactor into your Applications folder.
+3. Open it. The Mac will warn that it can't check the app, because the app isn't registered with Apple. Press Done, not Move to Trash.
+4. If you trust whoever sent it to you, open System Settings > Privacy & Security, scroll down to Security and press Open Anyway next to Madeira Impactor. Confirm with your Mac password. You only do this once.
+5. In the app, open Settings, press Add Account and sign in.
+6. Type the code Apple sends you.
+7. Plug in the phone, unlock it and tap Trust.
+8. Go back, choose the Madeira .ipa and press Install.
+9. If the phone won't open the app, turn on Developer Mode in Settings > Privacy & Security, and trust your Apple ID in Settings > General > VPN & Device Management.
+
+Send back one of these:
+- The Mac wouldn't open the app
+- It signed in and Madeira installed
+- It signed in, but installing failed
+- It failed at the password
+- It failed at the code
+
+Include a screenshot of any error, and say which macOS version you have. Hide your email address, and never send your password or code.
+
+With a free Apple ID the installed app stops opening after 7 days and has to be installed again.
