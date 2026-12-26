@@ -3,7 +3,7 @@ Madeira Impactor, Mac test build 1
 This is an unofficial test version of Impactor with a fix for signing in with an Apple ID. It is new on Mac, so it may fail.
 
 You need:
-- A Mac with Apple silicon or Intel
+- A Mac with Apple silicon (M1 or newer)
 - An iPhone or iPad and its cable
 - An Apple ID, preferably a spare one
 - The Madeira .ipa file
